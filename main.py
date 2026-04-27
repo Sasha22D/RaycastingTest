@@ -60,32 +60,33 @@ class Player:
 
         magnitude = math.sqrt((self.dir[0] * self.dir[0]) + (self.dir[1] * self.dir[1]))
 
-        self.dir[0] /= magnitude
-        self.dir[1] /= magnitude
+        if magnitude != 0:
+            self.dir[0] /= magnitude
+            self.dir[1] /= magnitude
 
-def dda():
+def dda(ray_dir_x, ray_dir_y, counter):
     wall_hit = 0
     side = 0
     tileX = int(player.pos[0])
     tileY = int(player.pos[1])
 
-    if player.dir[0] > 0:
+    if ray_dir_x > 0:
         stepX = 1
     else:
         stepX = -1
-    if player.dir[1] > 0:
+    if ray_dir_y > 0:
         stepY = 1
     else:
         stepY = -1
 
-    if player.dir[0] == 0:
+    if ray_dir_y == 0:
         deltaDistX = 10000000
     else:
-        deltaDistX = abs(1 / player.dir[0])
-    if player.dir[1] == 0:
+        deltaDistX = abs(1 / ray_dir_x)
+    if ray_dir_y == 0:
         deltaDistY = 10000000
     else:
-        deltaDistY = abs(1 / player.dir[1])
+        deltaDistY = abs(1 / ray_dir_y)
 
     if stepX == -1:
         sideDistX = (player.pos[0] - tileX) * deltaDistX
@@ -115,10 +116,22 @@ def dda():
     else:
         distance = sideDistY - deltaDistY
     
-    rayEndX = player.pos[0] + player.dir[0] * distance
-    rayEndY = player.pos[1] + player.dir[1] * distance
+    rayEndX = player.pos[0] + ray_dir_x * distance
+    rayEndY = player.pos[1] + ray_dir_y * distance
+
+    lineHeight = window.get_height() / distance
+
+    drawLineStart = -lineHeight / 2 + window.get_height() / 2
+    if drawLineStart < 0:
+        drawLineStart = 0
+    drawLineEnd = lineHeight / 2 + window.get_height() / 2
+    if drawLineEnd >= window.get_height():
+        drawLineEnd = window.get_height() - 1
              
-    pygame.draw.line(window, "red", (player.pos[0] * map.tile_size, player.pos[1] * map.tile_size), (rayEndX * map.tile_size, rayEndY * map.tile_size), 10)
+    # pygame.draw.line(window, "red", (player.pos[0] * map.tile_size, player.pos[1] * map.tile_size), (rayEndX * map.tile_size, rayEndY * map.tile_size), 10)
+
+    pygame.draw.line(window, "red", (counter, drawLineStart), (counter, drawLineEnd), 1)
+
 
 running = True
 player = Player()
@@ -142,7 +155,20 @@ while running:
     player.move_player()
     player.draw_player()
     player.calc_dir()
-    dda()
+
+    fov = math.radians(60)
+    rays_nb = 900
+
+    start_angle = math.atan2(player.dir[1], player.dir[0]) - fov / 2
+    angle_step = fov / (rays_nb - 1)
+
+    for i in range(rays_nb):
+        ray_angle = start_angle + i * angle_step
+        ray_dir_x = math.cos(ray_angle)
+        ray_dir_y = math.sin(ray_angle)
+        dda(ray_dir_x, ray_dir_y, i)
+
+    # dda()
     pygame.display.flip()
 
 pygame.quit()
